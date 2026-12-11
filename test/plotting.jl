@@ -10,6 +10,12 @@
     pks_nt  = findmaxima(y) |> peakproms!(; min=1) |> peakwidths!
 
     @testset "Plots.jl recipe" begin
+        # GR 0.73.29 never reuses color indices, so after ~900 color lookups in one session
+        # (~14 of these plots) later plots get wrong colors. `overwrite_figure=false` makes
+        # Plots reset GR around every render. Remove once a fixed GR is released.
+        # https://github.com/JuliaPlots/Plots.jl/issues/6097
+        default(overwrite_figure=false)
+
         # first peak isn't an extrema
         @test_throws ArgumentError plotpeaks(t, y, [2])
         @test_throws ArgumentError plotpeaks(t, y, [2]; show_prominences=2)
