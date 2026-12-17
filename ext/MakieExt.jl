@@ -74,7 +74,8 @@ function Makie.plot!(p::PeaksPlot{<:Tuple{<:AbstractVector,<:NamedTuple}})
     pks = p.pks[]
     x, y, peaks = p.x[], pks.data, pks.indices
 
-    peaktype = resolve_peaktype(p.peaktype[], peaks, y)
+    peaktype = resolve_peaktype(
+        something(p.peaktype[], get(pks, :peaktype, nothing), Some(nothing)), peaks, y)
     maxima = peaktype === :maxima
     sgn = maxima ? -1 : +1
 

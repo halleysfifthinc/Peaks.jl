@@ -109,10 +109,10 @@ Standard Peaks.jl fields of `pks` are `:indices`, `:proms`, `:heights`, `:widths
 # Examples
 ```jldoctest
 julia> pks = findmaxima([0,5,2,3,3,1,4,0])
-(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> filterpeaks!(pks, :heights; max=4)
-(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> pks = findmaxima([0,5,2,3,3,1,4,0]) |> peakproms!();
 
@@ -123,7 +123,7 @@ julia> mask = [pks.heights[i] < 5 &&  pks.proms[i] > 2 for i in eachindex(pks.in
  1
 
 julia> filterpeaks!(pks, mask)
-(indices = [7], heights = [4], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[3])
+(indices = [7], heights = [4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[3])
 ```
 """
 function filterpeaks!(pks::NamedTuple, mask::Union{BitVector, Vector{Bool}}; mutatemask=false)
@@ -173,20 +173,20 @@ peak, e.g. `(indices=5, heights=3, proms=2)`) to and remove a peak if `pred` ret
 # Examples
 ```jldoctest
 julia> pks = findmaxima([0,5,2,3,3,1,4,0])
-(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> filterpeaks!(pks) do nt
            return nt.heights ≥ 5 || nt.heights ≤ 3
        end
-(indices = [2, 4], heights = [5, 3], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [2, 4], heights = [5, 3], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 ```
 """
 function filterpeaks!(pred::Function, pks::NamedTuple)
     check_has_required_fields(pks)
     check_known_fields_equal_length(pks)
 
-    # `pks` key's except for `data`, which isn't filtered
-    pks_keys = filter(!(==(:data)), keys(pks))
+    # `pks` key's except for `data` and `peaktype`, which aren't filtered
+    pks_keys = filter(k -> k !== :data && k !== :peaktype, keys(pks))
     mask = map(eachindex(pks.indices)) do i
         nt_slice = NamedTuple{pks_keys}(ntuple(j -> getindex(pks[pks_keys[j]], i), length(pks_keys)))
         return !pred(nt_slice)

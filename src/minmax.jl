@@ -239,12 +239,12 @@ function maxima(
 end
 
 """
-    findmaxima(y[, w=1; strict=true]) -> (;indices, heights, data)
+    findmaxima(y[, w=1; strict=true]) -> (;indices, heights, data, peaktype)
 
 Find the indices and values of local maxima in `y`, where each maxima `i` is
 either the maximum of `y[i-w:i+w]` or the first index of a plateau.
 
-Returns a `NamedTuple` contains the fields `indices`, `heights`, `data`, which are
+Returns a `NamedTuple` contains the fields `indices`, `heights`, `data`, `peaktype`, which are
 equivalent to `heights = data[indices]`. The `data` field is a reference (not a copy) to
 the argument `y`.
 
@@ -256,12 +256,12 @@ See also: [`argmaxima`](@ref), [`findnextmaxima`](@ref), [`findminima`](@ref)
 # Examples
 ```jldoctest
 julia> pks = findmaxima([1,5,1,3,2])
-(indices = [2, 4], heights = [5, 3], data = [1, 5, 1, 3, 2])
+(indices = [2, 4], heights = [5, 3], data = [1, 5, 1, 3, 2], peaktype = :maxima)
 ```
 """
 function findmaxima(x, w::Int=1; strict::Bool=true)
     idxs = argmaxima(x, w; strict=strict)
-    return (;indices=idxs, heights=x[idxs], data=x)
+    return (;indices=idxs, heights=x[idxs], data=x, peaktype=:maxima)
 end
 
 """
@@ -419,12 +419,12 @@ function minima(
 end
 
 """
-    findminima(y[, w=1; strict=true]) -> (;indices, heights, data)
+    findminima(y[, w=1; strict=true]) -> (;indices, heights, data, peaktype)
 
 Find the indices and values of local minima in `y`, where each minima `i` is
 either the minimum of `y[i-w:i+w]` or the first index of a plateau.
 
-Returns a `NamedTuple` contains the fields `indices`, `heights`, `data`, which are
+Returns a `NamedTuple` contains the fields `indices`, `heights`, `data`, `peaktype`, which are
 equivalent to `heights = data[indices]`. The `data` field is a reference (not a copy) to
 the argument `y`.
 
@@ -436,12 +436,12 @@ See also: [`argminima`](@ref), [`findnextminima`](@ref)
 # Examples
 ```jldoctest
 julia> valleys = findminima([1,5,1,3,2])
-(indices = [3], heights = [1], data = [1, 5, 1, 3, 2])
+(indices = [3], heights = [1], data = [1, 5, 1, 3, 2], peaktype = :minima)
 ```
 """
 function findminima(x, w::Int=1; strict::Bool=true)
     idxs = argminima(x, w; strict=strict)
-    return (;indices=idxs, heights=x[idxs], data=x)
+    return (;indices=idxs, heights=x[idxs], data=x, peaktype=:minima)
 end
 
 const MinMaxTuple = Union{
@@ -466,10 +466,10 @@ See also: [`findmaxima`](@ref), [`peakheights`](@ref), [`peakproms`](@ref), [`pe
 # Examples
 ```jldoctest ; filter = r"(\\d*)\\.(\\d{3})\\d*" => s"\\1.\\2***"
 julia> pks = findpeaks(Float64[0,5,2,2,3,3,1,4,0])
-(indices = [2, 5, 8], heights = [5.0, 3.0, 4.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], proms = [5.0, 1.0, 3.0], widths = [1.333, 1.75, 0.875], edges = [(1.5, 2.833), (4.5, 6.25), (7.5, 8.375)])
+(indices = [2, 5, 8], heights = [5.0, 3.0, 4.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], peaktype = :maxima, proms = [5.0, 1.0, 3.0], widths = [1.333, 1.75, 0.875], edges = [(1.5, 2.833), (4.5, 6.25), (7.5, 8.375)])
 
 julia> pks = findpeaks(Float64[0,5,2,2,3,3,1,4,0]; proms=(;max=3), widths=(;min=1.5))
-(indices = [5], heights = [3.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], proms = [1.0], widths = [1.75], edges = [(4.5, 6.25)])
+(indices = [5], heights = [3.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], peaktype = :maxima, proms = [1.0], widths = [1.75], edges = [(4.5, 6.25)])
 ```
 """
 function findpeaks(x, w::Int=1;

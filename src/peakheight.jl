@@ -16,10 +16,10 @@ See also: [`peakproms`](@ref), [`peakwidths`](@ref), [`findmaxima`](@ref)
 # Examples
 ```jldoctest
 julia> pks = findmaxima([0,5,2,3,3,1,4,0])
-(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> peakheights(pks; max=4)
-(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> inds, heights = peakheights(pks.indices, pks.heights; max=4)
 ([4, 7], [3, 4])
@@ -43,7 +43,7 @@ argument, `pks`, using any given keyword arguments.
 # Examples
 ```jldoctest
 julia> findmaxima([0, 5, 2, 3, 3, 1, 4, 0]) |> peakheights(; max=4)
-(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 ```
 """
 peakheights(; kwargs...) = function _curried_peakheights(pks)
@@ -68,10 +68,10 @@ See also: [`peakproms`](@ref), [`peakwidths`](@ref), [`findmaxima`](@ref)
 # Examples
 ```jldoctest
 julia> pks = findmaxima([0,5,2,3,3,1,4,0])
-(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [2, 4, 7], heights = [5, 3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> peakheights!(pks; max=4)
-(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 
 julia> inds, heights = peakheights!(pks.indices, pks.heights; min=3.5)
 ([7], [4])
@@ -108,7 +108,7 @@ Create a function, `f(pks::NamedTuple)`, that calculates peak heights and then f
 # Examples
 ```jldoctest
 julia> findmaxima([0, 5, 2, 3, 3, 1, 4, 0]) |> peakheights!(; max=4)
-(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0])
+(indices = [4, 7], heights = [3, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima)
 ```
 """
 peakheights!(; kwargs...) = function _curried_peakheights!(pks)
