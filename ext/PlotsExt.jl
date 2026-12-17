@@ -1,6 +1,6 @@
 module PlotsExt
 
-using Peaks: Peaks, ismaxima, isminima, peakproms, peakwidths, interp, drop_irrelevant_side
+using Peaks: Peaks, peakproms, peakwidths, interp, drop_irrelevant_side, resolve_peaktype
 import Peaks: plotpeaks, plotpeaks!
 using RecipesBase: RecipesBase, @recipe, @series, @userplot
 
@@ -53,7 +53,7 @@ using RecipesBase: RecipesBase, @recipe, @series, @userplot
 end
 @recipe function f(_peaks::PlotPeaks{T};
     show_prominences=true, show_widths=true, proms=nothing, edges=nothing,
-    prominences=nothing, widths=nothing, peaks=nothing
+    prominences=nothing, widths=nothing, peaks=nothing, peaktype=nothing
 ) where T
     show_prominences isa Bool ||
         throw(ArgumentError("Keyword argument `show_prominences` must be a Bool"))
@@ -87,13 +87,8 @@ end
         end
     end
 
-    if ismaxima(first(peaks), y; strict=false)
-        maxima = true
-    elseif isminima(first(peaks), y; strict=false)
-        maxima = false
-    else
-        throw(ArgumentError("The first value in `peaks` is not a local extrema"))
-    end
+    peaktype = resolve_peaktype(peaktype, peaks, y)
+    maxima = peaktype === :maxima
     sgn = maxima ? -1 : +1
     ext_color = maxima ? :Red : :Green
     ext_label = maxima ? "maxima" : "minima"
@@ -122,7 +117,7 @@ end
         elseif !isnothing(proms)
             proms
         else
-            last(peakproms(peaks, y; strict=false))
+            last(peakproms(peaks, y; strict=false, peaktype))
         end
     end
 
@@ -132,7 +127,7 @@ end
         promlinesy = vec([yvals + sgn * proms yvals nans]')
 
         _, _, lower, upper = peakwidths(peaks, y, proms;
-            strict=false, relheight=prevfloat(1.0))
+            strict=false, relheight=prevfloat(1.0), peaktype)
 
         lower_x = interp.(Ref(x), drop_irrelevant_side.(lower, peaks, Ref(y), maxima))
         upper_x = interp.(Ref(x), drop_irrelevant_side.(upper, peaks, Ref(y), maxima))
@@ -168,7 +163,7 @@ end
         elseif edges isa Tuple{Vector{Float64},Vector{Float64}}
             edges
         else # show_widths must be true if we're here
-            _, _, ledge, redge = peakwidths(peaks, y, proms; strict=false)
+            _, _, ledge, redge = peakwidths(peaks, y, proms; strict=false, peaktype)
             ledge, redge
         end
 

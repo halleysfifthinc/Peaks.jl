@@ -63,13 +63,19 @@ end
 Plot the peaks of a line; optionally, also show the reference level for each peak's
 prominence, and the left/right bounds of each peak's width. This is a Plots.jl recipe.
 
-See also: [`findmaxima`](@ref), [`peakproms`](@ref), [`peakwidths`](@ref),
+See also: [`findmaxima`](@ref), [`peakproms`](@ref), [`peakwidths`](@ref)
 
 #### Keyword arguments:
 - `proms`: The prominence of each peak. The `proms` keyword will be ignored if a `pks::NamedTuple` is given and has a defined `proms` property.
 - `edges`: The edges of each peak. Can either be a zipped vector of left and right
   edges (e.g. `[(4.5, 6.25)]`) or a tuple of the left and right edges vectors (e.g. `([4.5],
   [6.25])`). The `edges` keyword will be ignored if a `pks::NamedTuple` is given and has a defined `edges` property.
+- `peaktype`: The type of peak (maxima or minima) is normally guessed based on `indices` and
+  `y`, but the peak type may be ambiguous for `indices` found with `strict == false`. Use
+  the optional `peaktype` keyword to manually specify the type of peak as `:maxima` or
+  `:minima`. An `ArgumentError` is thrown if the (manual) peak type doesn't match the first
+  peak, or if the peak type can't be guessed for a non-constant `y` (ignoring
+  `NaN`/`missing` values).
 """
 function plotpeaks end
 function plotpeaks! end

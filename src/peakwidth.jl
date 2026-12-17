@@ -1,6 +1,6 @@
 """
-    peakwidths(indices, y, proms; [strict=true, relheight=0.5, min, max]) -> (indices, widths, ledge, redge)
-    peakwidths(pks::NamedTuple; [strict=true, relheight=0.5, min, max]) -> NamedTuple
+    peakwidths(indices, y, proms; [strict=true, relheight=0.5, peaktype, min, max]) -> (indices, widths, ledge, redge)
+    peakwidths(pks::NamedTuple; [strict=true, relheight=0.5, peaktype, min, max]) -> NamedTuple
 
 Calculate the widths of peak `indices` in `y` at a reference level based on `proms` and
 `relheight`, and removing peaks with widths less than `min` and/or greater than
@@ -19,6 +19,12 @@ remaining fields will be copied unmodified.
 If `strict == true`, the width for a peak with a gap in the signal (e.g. `NaN`, `missing`)
 at the reference level will match the gap (e.g. `NaN` for `NaN`, etc.). Otherwise, the
 signal crossing will be linearly interpolated between the edges of the gap.
+
+The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but the
+peak type may be ambiguous for `indices` found with `strict == false`. Use the optional
+`peaktype` keyword to manually specify the type of peak as `:maxima` or `:minima`. An
+`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, or if the
+peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values).
 
 See also: [`peakwidths!`](@ref), [`peakproms`](@ref), [`findmaxima`](@ref)
 
@@ -42,7 +48,7 @@ julia> peakwidths(pks.indices, y, pks.proms; strict=false)
 """
 function peakwidths(
     peaks::AbstractVector{Int}, x::AbstractVector, proms::AbstractVector;
-    strict=true, relheight=0.5, min=nothing, max=nothing
+    strict=true, relheight=0.5, min=nothing, max=nothing, peaktype=nothing
 )
     if !isnothing(min) || !isnothing(max)
         _peaks = copy(peaks)
@@ -53,13 +59,13 @@ function peakwidths(
         _proms = proms
     end
     peakwidths!(_peaks, x, _proms; strict=strict, relheight=relheight,
-        min=min, max=max)
+        min=min, max=max, peaktype=peaktype)
 end
 
 peakwidths(pks::NamedTuple; kwargs...) = peakwidths!(deepcopy(pks); kwargs...)
 
 """
-    peakwidths(; [strict, relheight, min, max]) -> Function
+    peakwidths(; [strict, relheight, peaktype, min, max]) -> Function
 
 Create a function, `f(pks::NamedTuple)`, that calculates and filters the peak widths of a
 copy of its argument, `pks`, using any given keyword arguments.
@@ -109,8 +115,8 @@ function _inner_widthscalcloop!(op::O, cmp::C, x::AbstractVector{T}, peaks::Abst
 end
 
 """
-    peakwidths!(indices, y; [strict=true, relheight=0.5, min, max]) -> (indices, widths, ledge, redge)
-    peakwidths!(pks::NamedTuple; [strict=true, relheight=0.5, min, max]) -> NamedTuple
+    peakwidths!(indices, y; [strict=true, relheight=0.5, peaktype, min, max]) -> (indices, widths, ledge, redge)
+    peakwidths!(pks::NamedTuple; [strict=true, relheight=0.5, peaktype, min, max]) -> NamedTuple
 
 Calculate the widths of peak `indices` in `y` at a reference level based on `proms` and
 `relheight`, removing peaks with widths less than `min` and/or greater than `max`.
@@ -121,6 +127,12 @@ If a NamedTuple `pks` is given, a new NamedTuple is returned with the same field
 from `pks`. `pks` must have `:indices`, `:heights`, and `:proms` fields. If `pks` has
 `:widths` and `:edges` fields, they will not be recalculated, but filtered only. Any
 remaining fields will be copied unmodified.
+
+The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but the
+peak type may be ambiguous for `indices` found with `strict == false`. Use the optional
+`peaktype` keyword to manually specify the type of peak as `:maxima` or `:minima`. An
+`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, or if the
+peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values).
 
 See also: [`peakwidths`](@ref), [`peakproms`](@ref), [`findmaxima`](@ref)
 
@@ -137,13 +149,14 @@ julia> peakwidths!(pks.indices, pks.data, pks.proms; min=1)
 """
 function peakwidths!(
     peaks::AbstractVector{Int}, x::AbstractVector{T}, proms::AbstractVector{U};
-    strict=true, relheight=0.5, min=nothing, max=nothing
+    strict=true, relheight=0.5, min=nothing, max=nothing, peaktype=nothing
 ) where {T,U}
     if !isnothing(min) && !isnothing(max)
         min < max || throw(ArgumentError("Keyword `min` must be less than `max`"))
     end
     all(∈(eachindex(x)), peaks) ||
         throw(ArgumentError("peaks contains invalid indices to x"))
+    maxima = resolve_peaktype(peaktype, peaks, x) === :maxima
 
     V1 = promote_type(T, U)
     _bad = Missing <: V1 ? missing : float(Int)(NaN)
@@ -154,15 +167,6 @@ function peakwidths!(
     ledge = similar(proms, V)
     redge = similar(proms, V)
     widths = similar(proms, V)
-
-    # if peaks was calculated with strict=false, first(peaks) could be minima at firstindex
-    if ismaxima(first(peaks), x; strict=false)
-        maxima = true
-    elseif isminima(first(peaks), x; strict=false)
-        maxima = false
-    else
-        throw(ArgumentError("The first peak in `indices` is not a local extrema"))
-    end
 
     if strict
         lst, fst = _bad, _bad
@@ -193,7 +197,9 @@ function peakwidths!(
     return peaks, widths, ledge, redge
 end
 
-function peakwidths!(pks::NamedTuple; strict=true, relheight=0.5, min=nothing, max=nothing)
+function peakwidths!(pks::NamedTuple;
+    strict=true, relheight=0.5, min=nothing, max=nothing, peaktype=nothing
+)
     !hasproperty(pks, :proms) && throw(ArgumentError(
         "Argument `pks` is expected to have prominences (`:proms`) already calculated. \nExample fix: `peakwidths!(peakproms!(pks))`"))
     if xor(hasproperty(pks, :widths), hasproperty(pks, :edges))
@@ -203,7 +209,8 @@ function peakwidths!(pks::NamedTuple; strict=true, relheight=0.5, min=nothing, m
     end
     if !hasproperty(pks, :widths)
         # Wait to filter until after merging `pks`
-        _, widths, leftedges, rightedges = peakwidths(pks.indices, pks.data, pks.proms; relheight, strict)
+        _, widths, leftedges, rightedges = peakwidths(pks.indices, pks.data, pks.proms;
+            relheight, strict, peaktype)
         pks = merge(pks, (; widths, edges=collect(zip(leftedges, rightedges))))
     end
     filterpeaks!(pks, :widths; min, max)
@@ -211,7 +218,7 @@ function peakwidths!(pks::NamedTuple; strict=true, relheight=0.5, min=nothing, m
 end
 
 """
-    peakwidths!(; [strict, relheight, min, max]) -> Function
+    peakwidths!(; [strict, relheight, peaktype, min, max]) -> Function
 
 Create a function, `f(pks::NamedTuple)`, that calculates and filters (mutates) the peak
 widths and other fields of its argument, `pks`, using any given keyword arguments.

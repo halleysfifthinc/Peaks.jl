@@ -24,6 +24,8 @@
         @test_deprecated r"renamed" plotpeaks(t, y, pks; prominences=false)
         @test_deprecated r"renamed" plotpeaks(t, y, pks; widths=false)
 
+        @test_throws ArgumentError plotpeaks(t, y, pks; peaktype=:minima) # wrong peaktype
+
         # show_prominences=false, show_widths=false
         plt = plotpeaks(t, y, pks; show_prominences=false, show_widths=false)
         @test_reference "references/plots/onlypeaks.png" plt
@@ -70,6 +72,8 @@
         @test_throws ArgumentError peaksplot(t, y, [2])
         @test_throws ArgumentError peaksplot(t, pks; show_prominences=2)
         @test_throws ArgumentError peaksplot(t, pks; show_widths=2)
+
+        @test_throws ArgumentError peaksplot(t, y, pks; peaktype=:minima) # wrong peaktype
 
         # show_prominences=false, show_widths=false
         plt = peaksplot(t, y, pks; show_prominences=false, show_widths=false)

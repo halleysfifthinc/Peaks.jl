@@ -22,7 +22,8 @@ using OffsetArrays
                 :_overflowind, :_blsr, :_toind, # for findall_offset function
                 :Experimental, :register_error_hint, :argument_names, # should be public
                 :VecTypes, # from SIMD
-                :Fix2, :depwarn
+                :Fix2, :depwarn,
+                :filter, # Iterators.filter
                 )) === nothing
         else
             @test check_all_qualified_accesses_are_public(Peaks; ignore=(

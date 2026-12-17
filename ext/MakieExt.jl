@@ -1,6 +1,6 @@
 module MakieExt
 
-using Peaks: ismaxima, isminima, peakproms, peakwidths, interp, drop_irrelevant_side
+using Peaks: peakproms, peakwidths, interp, drop_irrelevant_side, resolve_peaktype
 import Peaks: peaksplot, peaksplot!
 using Makie: Makie, ScatterLines, @recipe, automatic, documented_attributes,
              lines!, linesegments!, scatter!
@@ -13,7 +13,7 @@ using Makie: Makie, ScatterLines, @recipe, automatic, documented_attributes,
 
 Plot the peaks of a line using Makie
 
-See also: [`findmaxima`](@ref Peaks.findmaxima), [`peakproms`](@ref), [`peakwidths`](@ref),
+See also: [`findmaxima`](@ref Peaks.findmaxima), [`peakproms`](@ref), [`peakwidths`](@ref)
 """
 @recipe PeaksPlot begin
     "Show the reference level for each peak's prominence"
@@ -29,6 +29,14 @@ See also: [`findmaxima`](@ref Peaks.findmaxima), [`peakproms`](@ref), [`peakwidt
     `[(4.5, 6.25)]`) or a tuple of the left and right edges vectors (e.g. `([4.5],\
     [6.25])`)"""
     edges = nothing
+
+    """The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but \
+    the peak type may be ambiguous for `indices` found with `strict == false`. Use the \
+    optional `peaktype` keyword to manually specify the type of peak as `:maxima` or \
+    `:minima`. An `ArgumentError` is thrown if the (manual) peak type doesn't match the \
+    first peak, or if the peak type can't be guessed for a non-constant `y` (ignoring \
+    `NaN`/`missing` values)."""
+    peaktype = nothing
 
     documented_attributes(ScatterLines)...
 
@@ -66,13 +74,8 @@ function Makie.plot!(p::PeaksPlot{<:Tuple{<:AbstractVector,<:NamedTuple}})
     pks = p.pks[]
     x, y, peaks = p.x[], pks.data, pks.indices
 
-    if ismaxima(first(peaks), y; strict=false)
-        maxima = true
-    elseif isminima(first(peaks), y; strict=false)
-        maxima = false
-    else
-        throw(ArgumentError("The first peak in `peaks` is not a local extrema"))
-    end
+    peaktype = resolve_peaktype(p.peaktype[], peaks, y)
+    maxima = peaktype === :maxima
     sgn = maxima ? -1 : +1
 
     xvals = x[peaks]
@@ -106,7 +109,7 @@ function Makie.plot!(p::PeaksPlot{<:Tuple{<:AbstractVector,<:NamedTuple}})
         elseif !isnothing(p.proms[])
             p.proms[]
         else
-            last(peakproms(peaks, y; strict=false))
+            last(peakproms(peaks, y; strict=false, peaktype))
         end
     end
 
@@ -119,7 +122,7 @@ function Makie.plot!(p::PeaksPlot{<:Tuple{<:AbstractVector,<:NamedTuple}})
             linewidth = p.linewidth,)
 
         _, _, plower, pupper = peakwidths(peaks, y, proms;
-            strict=false, relheight=prevfloat(1.0))
+            strict=false, relheight=prevfloat(1.0), peaktype)
 
         plower_x = interp.(Ref(x), drop_irrelevant_side.(plower, peaks, Ref(y), maxima))
         pupper_x = interp.(Ref(x), drop_irrelevant_side.(pupper, peaks, Ref(y), maxima))
@@ -141,7 +144,7 @@ function Makie.plot!(p::PeaksPlot{<:Tuple{<:AbstractVector,<:NamedTuple}})
         elseif p.edges[] isa Tuple{Vector{Float64},Vector{Float64}}
             p.edges[]
         else # show_widths must be true if we're here
-            _, _, ledge, redge = peakwidths(peaks, y, proms; strict=false)
+            _, _, ledge, redge = peakwidths(peaks, y, proms; strict=false, peaktype)
             ledge, redge
         end
 
