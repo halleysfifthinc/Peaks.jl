@@ -54,6 +54,22 @@ function resolve_peaktype(peaktype, peaks, x)
     end
 end
 
+# Add the fields `newnames` with the values `newvals` to the end of `pks`, but `:peaktype`
+# (if present) is moved to be the last field so that the (positional) order of the other
+# fields is the same as for a `pks` without `:peaktype`. `pks` must not have any of the
+# `newnames` fields.
+# The new fields are not given as a `NamedTuple` (e.g. for `merge`) because its type isn't
+# inferred for values with a `Union` type (e.g. `Int` `proms`)
+function addfields(
+    pks::NamedTuple{names}, ::Val{newnames}, newvals::Tuple
+) where {names,newnames}
+    hasproperty(pks, :peaktype) ||
+        return NamedTuple{(names..., newnames...)}((values(pks)..., newvals...))
+    rest = NamedTuple{filter(!=(:peaktype), names)}(pks)
+    return NamedTuple{(keys(rest)..., newnames..., :peaktype)}(
+        (values(rest)..., newvals..., pks.peaktype))
+end
+
 """
     isplateau(i, x[, w=1; strict=true]) -> Union{Missing,Bool}
 
@@ -123,7 +139,7 @@ julia> mask = [pks.heights[i] < 5 &&  pks.proms[i] > 2 for i in eachindex(pks.in
  1
 
 julia> filterpeaks!(pks, mask)
-(indices = [7], heights = [4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[3])
+(indices = [7], heights = [4], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[3], peaktype = :maxima)
 ```
 """
 function filterpeaks!(pks::NamedTuple, mask::Union{BitVector, Vector{Bool}}; mutatemask=false)

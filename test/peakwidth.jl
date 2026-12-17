@@ -76,6 +76,10 @@
         # `peaktype` is passed through
         @test_throws ArgumentError findmaxima(x) |> peakproms() |> peakwidths(; peaktype=:minima)
 
+        # `pks.peaktype` stays the last field
+        @test keys(peakwidths!(peakproms!(findmaxima(x)))) ==
+            (:indices, :heights, :data, :proms, :widths, :edges, :peaktype)
+
         # `pks.peaktype` is used (the only remaining peak is both a maxima and a minima)
         pks = findminima(x; strict=false) |> peakheights!(; min=2.5) |>
             peakproms!(; strict=false) |> peakwidths!(; strict=false)
