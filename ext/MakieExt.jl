@@ -1,6 +1,7 @@
 module MakieExt
 
-using Peaks: peakproms, peakwidths, interp, drop_irrelevant_side, resolve_peaktype
+using Peaks: peakproms, peakwidths, interp, drop_irrelevant_side, resolve_peaktype,
+    pks_peaktype
 import Peaks: peaksplot, peaksplot!
 using Makie: Makie, ScatterLines, @recipe, automatic, documented_attributes,
              lines!, linesegments!, scatter!
@@ -33,9 +34,10 @@ See also: [`findmaxima`](@ref Peaks.findmaxima), [`peakproms`](@ref), [`peakwidt
     """The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but \
     the peak type may be ambiguous for `indices` found with `strict == false`. Use the \
     optional `peaktype` keyword to manually specify the type of peak as `:maxima` or \
-    `:minima`. An `ArgumentError` is thrown if the (manual) peak type doesn't match the \
-    first peak, or if the peak type can't be guessed for a non-constant `y` (ignoring \
-    `NaN`/`missing` values)."""
+    `:minima`. An `ArgumentError` is thrown if the (manual) peak type doesn't match the
+    first peak, if the peak type can't be guessed for a non-constant `y` (ignoring
+    `NaN`/`missing` values), or if the `peaktype` keyword was given and it disagrees with
+    `pks.peaktype`."""
     peaktype = nothing
 
     documented_attributes(ScatterLines)...
@@ -75,7 +77,7 @@ function Makie.plot!(p::PeaksPlot{<:Tuple{<:AbstractVector,<:NamedTuple}})
     x, y, peaks = p.x[], pks.data, pks.indices
 
     peaktype = resolve_peaktype(
-        something(p.peaktype[], get(pks, :peaktype, nothing), Some(nothing)), peaks, y)
+        pks_peaktype(get(pks, :peaktype, nothing), p.peaktype[]), peaks, y)
     maxima = peaktype === :maxima
     sgn = maxima ? -1 : +1
 

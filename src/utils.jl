@@ -54,6 +54,15 @@ function resolve_peaktype(peaktype, peaks, x)
     end
 end
 
+# The `peaktype` of a `pks` NamedTuple, given `pks.peaktype` (`nothing` if `pks` doesn't have
+# a `:peaktype` field) and the `peaktype` keyword, which must match if both are given
+function pks_peaktype(pkstype, peaktype)
+    isnothing(pkstype) && return peaktype
+    isnothing(peaktype) || peaktype === pkstype ||
+        throw(ArgumentError("The `peaktype` keyword doesn't match `pks.peaktype`"))
+    return pkstype
+end
+
 # Add the fields `newnames` with the values `newvals` to the end of `pks`, but `:peaktype`
 # (if present) is moved to be the last field so that the (positional) order of the other
 # fields is the same as for a `pks` without `:peaktype`. `pks` must not have any of the

@@ -1,6 +1,7 @@
 module PlotsExt
 
-using Peaks: Peaks, peakproms, peakwidths, interp, drop_irrelevant_side, resolve_peaktype
+using Peaks: Peaks, peakproms, peakwidths, interp, drop_irrelevant_side, resolve_peaktype,
+    pks_peaktype
 import Peaks: plotpeaks, plotpeaks!
 using RecipesBase: RecipesBase, @recipe, @series, @userplot
 
@@ -89,7 +90,7 @@ end
         end
     end
 
-    peaktype = resolve_peaktype(something(peaktype, _peaks.peaktype, Some(nothing)), peaks, y)
+    peaktype = resolve_peaktype(pks_peaktype(_peaks.peaktype, peaktype), peaks, y)
     maxima = peaktype === :maxima
     sgn = maxima ? -1 : +1
     ext_color = maxima ? :Red : :Green

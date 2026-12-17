@@ -74,8 +74,9 @@ See also: [`findmaxima`](@ref), [`peakproms`](@ref), [`peakwidths`](@ref)
   `y`, but the peak type may be ambiguous for `indices` found with `strict == false`. Use
   the optional `peaktype` keyword to manually specify the type of peak as `:maxima` or
   `:minima`. An `ArgumentError` is thrown if the (manual) peak type doesn't match the first
-  peak, or if the peak type can't be guessed for a non-constant `y` (ignoring
-  `NaN`/`missing` values).
+  peak, if the peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing`
+  values), or if the `peaktype` keyword was given and it disagrees with `pks.peaktype`.
+
 """
 function plotpeaks end
 function plotpeaks! end

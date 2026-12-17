@@ -127,8 +127,14 @@ x1 = a*sin.(2*pi*f1*T*t)+b*sin.(2*pi*f2*T*t)+c*sin.(2*pi*f3*T*t);
         # `peaktype` is checked when there are no peaks
         @test_throws ArgumentError peakproms(Int[], x; peaktype=:foo)
 
+        # `peaktype` must match `pks.peaktype` (the first maxima is also a minima)
+        @test_throws ArgumentError peakproms(findmaxima(x; strict=false); peaktype=:minima)
+        # even if `pks.proms` is already calculated
+        @test_throws ArgumentError peakproms(peakproms(findmaxima(x)); peaktype=:minima)
+
         # `peaktype` is passed through
-        @test_throws ArgumentError findmaxima(x) |> peakproms(; peaktype=:minima)
+        @test_throws ArgumentError findmaxima(x)[(:indices, :heights, :data)] |>
+            peakproms(; peaktype=:minima)
 
         # `pks.peaktype` stays the last field
         @test keys(peakproms!(findmaxima(x))) == (:indices, :heights, :data, :proms, :peaktype)

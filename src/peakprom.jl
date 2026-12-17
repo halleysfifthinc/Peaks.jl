@@ -23,8 +23,9 @@ larger peaks for `strict == false`.
 The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but the
 peak type may be ambiguous for `indices` found with `strict == false`. Use the optional
 `peaktype` keyword to manually specify the type of peak as `:maxima` or `:minima`. An
-`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, or if the
-peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values).
+`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, if the
+peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values), or if
+the `peaktype` keyword was given and it disagrees with `pks.peaktype`.
 
 See also: [`peakproms!`](@ref), [`findmaxima`](@ref)
 
@@ -114,8 +115,9 @@ will be copied unmodified.
 The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but the
 peak type may be ambiguous for `indices` found with `strict == false`. Use the optional
 `peaktype` keyword to manually specify the type of peak as `:maxima` or `:minima`. An
-`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, or if the
-peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values).
+`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, if the
+peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values), or if
+the `peaktype` keyword was given and it disagrees with `pks.peaktype`.
 
 See also: [`peakproms`](@ref), [`findmaxima`](@ref)
 #
@@ -237,8 +239,8 @@ end
 function peakproms!(pks::NamedTuple;
     strict=true, min=nothing, max=nothing, peaktype=nothing
 )
+    peaktype = pks_peaktype(get(pks, :peaktype, nothing), peaktype)
     if !hasproperty(pks, :proms)
-        peaktype = @something peaktype get(pks, :peaktype, nothing) Some(nothing)
         # Wait to filter until after merging `pks`
         _, proms = peakproms(pks.indices, pks.data; strict, peaktype)
         pks = addfields(pks, Val((:proms,)), (proms,))
