@@ -24,6 +24,36 @@ See also: [`findnextminima`](@ref)
 """
 isminima(i, x, w=1; strict=true)::Bool = findnextextrema(>, x, i, w, strict) === i
 
+# `peaks` must be valid indices of `x`
+function resolve_peaktype(peaktype, peaks, x)
+    isnothing(peaktype) || peaktype === :maxima || peaktype === :minima || throw(ArgumentError(
+        "`peaktype` must be `nothing`, `:maxima`, or `:minima`; got $(repr(peaktype))"))
+    # `peaktype` doesn't affect results when there are no peaks
+    isempty(peaks) && return something(peaktype, :maxima)
+
+    if isnothing(peaktype)
+        for i in peaks
+            ismax = ismaxima(i, x; strict=false)
+            ismin = isminima(i, x; strict=false)
+            ismax ⊻ ismin && return ismax ? :maxima : :minima
+            # when `(ismax ⊻ ismin) == false`, then `ismax == ismin` so testing one is equivalent to or'ing both
+            ismax || throw(ArgumentError("The peak at index $i is not a local extrema"))
+        end
+        # `peaktype` doesn't affect results when `x` is constant (ignoring `NaN`/`missing`)
+        # `vals` is non-empty: a peak at a `NaN`/`missing` value is not an extrema (thrown above)
+        vals = Iterators.filter(v -> !(ismissing(v) || isnan(v)), x)
+        v1 = first(vals)
+        all(==(v1), vals) && return :maxima
+        throw(ArgumentError(
+            "Every peak is both a maxima and a minima; set `peaktype` to `:maxima` or `:minima`"))
+    else
+        i = first(peaks)
+        isext = peaktype === :maxima ? ismaxima(i, x; strict=false) : isminima(i, x; strict=false)
+        isext || throw(ArgumentError("The first peak in `indices` is not a local $peaktype"))
+        return peaktype
+    end
+end
+
 """
     isplateau(i, x[, w=1; strict=true]) -> Union{Missing,Bool}
 

@@ -65,6 +65,12 @@ x1 = a*sin.(2*pi*f1*T*t)+b*sin.(2*pi*f2*T*t)+c*sin.(2*pi*f3*T*t);
         @test last(peakproms(argmaxima(m5; strict=false), m5; strict=false)) == [0]
         @test last(peakproms(argmaxima(n5; strict=false), n5; strict=false)) == [0]
 
+        m5_ext = [missing, 1, missing, 2, 3, 2]
+        n5_ext = [NaN, 1, NaN, 2, 3, 2]
+        # TODO: the isolated peak is used as its own reference minimum (gives 0); see #116
+        @test last(peakproms(argmaxima(m5_ext; strict=false), m5_ext; strict=false)) == [-1, 1] skip=true
+        @test last(peakproms(argmaxima(n5_ext; strict=false), n5_ext; strict=false)) == [-1.0, 1.0] skip=true
+
         p5 = [-1,6,3,4,2,4,2,5,-2,0]
         @test last(peakproms(argmaxima(p5, 3; strict=false), p5; strict=false)) == [7,3]
         @test last(peakproms(argmaxima(reverse(p5), 3; strict=false), reverse(p5); strict=false)) == [3,7]
@@ -111,4 +117,17 @@ x1 = a*sin.(2*pi*f1*T*t)+b*sin.(2*pi*f2*T*t)+c*sin.(2*pi*f3*T*t);
     @test all(!iszero,
         last(peakproms(argminima(issue91ddaa9; strict=false), issue91ddaa9; strict=false)))
 
+    @testset "Peak type (issue #116)" begin
+        # the first minima is next to a NaN, so it is also a maxima
+        x = [3.0, NaN, 5, 1, 4, 2, 6, 0, 7]
+        mins = argminima(x; strict=false)
+        @test isequal(last(peakproms(mins, x)), [NaN, NaN, 2.0, NaN])
+        @test last(peakproms(mins, x; strict=false)) == [2.0, 4.0, 2.0, 6.0]
+
+        # `peaktype` is checked when there are no peaks
+        @test_throws ArgumentError peakproms(Int[], x; peaktype=:foo)
+
+        # `peaktype` is passed through
+        @test_throws ArgumentError findmaxima(x) |> peakproms(; peaktype=:minima)
+    end
 end

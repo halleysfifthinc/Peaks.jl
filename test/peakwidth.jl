@@ -62,4 +62,18 @@
         _pks = findmaxima(x2) |> peakproms!() |> peakwidths(; max=0)
         @test isempty(_pks.indices)
     end
+
+    @testset "Peak type (issue #116)" begin
+        # the first minima is next to a NaN, so it is also a maxima
+        x = [3.0, NaN, 5, 1, 4, 2, 6, 0, 7]
+        mins = argminima(x; strict=false)
+        _, widths, _, _ = peakwidths(mins, x, [2.0, 4.0, 2.0, 6.0]; strict=false)
+        @test widths ≈ [1.0, 7/6, 0.75, 13/14]
+
+        # `peaktype` is checked when there are no peaks
+        @test_throws ArgumentError peakwidths(Int[], x, Float64[]; peaktype=:foo)
+
+        # `peaktype` is passed through
+        @test_throws ArgumentError findmaxima(x) |> peakproms() |> peakwidths(; peaktype=:minima)
+    end
 end

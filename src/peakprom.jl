@@ -1,6 +1,6 @@
 """
-    peakproms(indices, y; [strict=true, min, max]) -> (indices, proms)
-    peakproms(pks::NamedTuple; [strict=true, min, max]) -> NamedTuple
+    peakproms(indices, y; [strict=true, peaktype, min, max]) -> (indices, proms)
+    peakproms(pks::NamedTuple; [strict=true, peaktype, min, max]) -> NamedTuple
 
 Calculate the prominences of peak `indices` in `y`, and remove peaks with prominences less
 than `min` and/or greater than `max`.
@@ -20,6 +20,12 @@ peak and either adjacent larger peaks will be `NaN` or `missing`, otherwise, it 
 larger of the smallest non-`NaN` or `missing` values between the current peak and adjacent
 larger peaks for `strict == false`.
 
+The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but the
+peak type may be ambiguous for `indices` found with `strict == false`. Use the optional
+`peaktype` keyword to manually specify the type of peak as `:maxima` or `:minima`. An
+`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, or if the
+peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values).
+
 See also: [`peakproms!`](@ref), [`findmaxima`](@ref)
 
 # Examples
@@ -34,7 +40,7 @@ julia> inds, proms = peakproms(pks.indices, pks.data; max=4)
 ```
 """
 function peakproms(peaks::AbstractVector{Int}, x::AbstractVector{T};
-    strict=true, min=nothing, max=nothing
+    strict=true, min=nothing, max=nothing, peaktype=nothing
 ) where {T}
     if !isnothing(min) || !isnothing(max)
         _peaks = copy(peaks)
@@ -42,13 +48,13 @@ function peakproms(peaks::AbstractVector{Int}, x::AbstractVector{T};
         # peaks will not be modified
         _peaks = peaks
     end
-    return peakproms!(_peaks, x; strict=strict, min=min, max=max)
+    return peakproms!(_peaks, x; strict=strict, min=min, max=max, peaktype=peaktype)
 end
 
 peakproms(pks::NamedTuple; kwargs...) = peakproms!(deepcopy(pks); kwargs...)
 
 """
-    peakproms(; [strict, min, max]) -> Function
+    peakproms(; [strict, peaktype, min, max]) -> Function
 
 Create a function, `f(pks::NamedTuple)`, that calculates and filters the peak
 prominences of a copy of its argument, `pks`, using any given keyword arguments.
@@ -93,8 +99,8 @@ function _strict_inner_promscalcloop!(cmp::C, extremum::M, extrema::A, _ref::MT,
 end
 
 """
-    peakproms!(indices, y; [strict=true, min, max]) -> (indices, proms)
-    peakproms!(pks::NamedTuple; [strict=true, min, max]) -> NamedTuple
+    peakproms!(indices, y; [strict=true, peaktype, min, max]) -> (indices, proms)
+    peakproms!(pks::NamedTuple; [strict=true, peaktype, min, max]) -> NamedTuple
 
 Calculate the prominences of peak `indices` in `y`, and remove peaks with prominences less
 than `min` and/or greater than `max`.
@@ -104,6 +110,12 @@ If a NamedTuple `pks` is given, a new NamedTuple is returned with the same field
 `:proms` field, prominences will only be filtered, and not be recalculated. The fields
 `:widths` and `:edges` will also be filtered (mutated) if present, and any remaining fields
 will be copied unmodified.
+
+The type of peak (maxima or minima) is normally guessed based on `indices` and `y`, but the
+peak type may be ambiguous for `indices` found with `strict == false`. Use the optional
+`peaktype` keyword to manually specify the type of peak as `:maxima` or `:minima`. An
+`ArgumentError` is thrown if the (manual) peak type doesn't match the first peak, or if the
+peak type can't be guessed for a non-constant `y` (ignoring `NaN`/`missing` values).
 
 See also: [`peakproms`](@ref), [`findmaxima`](@ref)
 #
@@ -119,23 +131,16 @@ julia> inds, proms = peakproms!(pks.indices, pks.data; max=4)
 ```
 """
 function peakproms!(peaks::AbstractVector{Int}, x::AbstractVector{T};
-    strict=true, min=nothing, max=nothing
+    strict=true, min=nothing, max=nothing, peaktype=nothing
 ) where {T}
     if !isnothing(min) && !isnothing(max)
         min < max || throw(ArgumentError("Keyword `min` must be less than `max`"))
     end
     all(∈(eachindex(x)), peaks) ||
         throw(ArgumentError("peaks contains invalid indices to x"))
+    maxima = resolve_peaktype(peaktype, peaks, x) === :maxima
     isempty(peaks) && return peaks, T[]
 
-    # if peaks was calculated with strict=false, first(peaks) could be minima at firstindex
-    if ismaxima(first(peaks), x; strict=false)
-        maxima = true
-    elseif isminima(first(peaks), x; strict=false)
-        maxima = false
-    else
-        throw(ArgumentError("The first peak in `indices` is not a local extrema"))
-    end
     cmp = maxima ? (≥) : (≤)
     exm = maxima ? minimum : maximum
     exa = maxima ? Base.max : Base.min
@@ -229,10 +234,12 @@ function peakproms!(peaks::AbstractVector{Int}, x::AbstractVector{T};
     return peaks, proms
 end
 
-function peakproms!(pks::NamedTuple{names,Ts}; strict=true, min=nothing, max=nothing) where {names,Ts}
+function peakproms!(pks::NamedTuple{names,Ts};
+    strict=true, min=nothing, max=nothing, peaktype=nothing
+) where {names,Ts}
     if !hasproperty(pks, :proms)
         # Wait to filter until after merging `pks`
-        _, proms = peakproms(pks.indices, pks.data; strict)
+        _, proms = peakproms(pks.indices, pks.data; strict, peaktype)
         pks = NamedTuple{(names..., :proms)}((values(pks)..., proms))
     end
     filterpeaks!(pks, :proms; min, max)
@@ -240,7 +247,7 @@ function peakproms!(pks::NamedTuple{names,Ts}; strict=true, min=nothing, max=not
 end
 
 """
-    peakproms!(; [strict, min, max]) -> Function
+    peakproms!(; [strict, peaktype, min, max]) -> Function
 
 Create a function, `f(pks::NamedTuple)`, that calculates and filters (mutates) the peak
 prominences and other fields of its argument, `pks`, using any given keyword arguments.
