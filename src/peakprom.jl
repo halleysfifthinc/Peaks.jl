@@ -33,7 +33,7 @@ See also: [`peakproms!`](@ref), [`findmaxima`](@ref)
 julia> pks = findmaxima([0,5,2,3,3,1,4,0]);
 
 julia> pks = peakproms(pks; min=2)
-(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[5, 3])
+(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[5, 3], peaktype = :maxima)
 
 julia> inds, proms = peakproms(pks.indices, pks.data; max=4)
 ([7], Union{Missing, Int64}[3])
@@ -62,7 +62,7 @@ prominences of a copy of its argument, `pks`, using any given keyword arguments.
 # Examples
 ```jldoctest
 julia> findmaxima([0,5,2,3,3,1,4,0]) |> peakproms(; min=2)
-(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[5, 3])
+(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[5, 3], peaktype = :maxima)
 ```
 """
 peakproms(; kwargs...) = function _curried_peakproms(pks)
@@ -124,7 +124,7 @@ See also: [`peakproms`](@ref), [`findmaxima`](@ref)
 julia> pks = findmaxima([0,5,2,3,3,1,4,0]);
 
 julia> pks = peakproms!(pks; min=2)
-(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[5, 3])
+(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[5, 3], peaktype = :maxima)
 
 julia> inds, proms = peakproms!(pks.indices, pks.data; max=4)
 ([7], Union{Missing, Int64}[3])
@@ -234,14 +234,14 @@ function peakproms!(peaks::AbstractVector{Int}, x::AbstractVector{T};
     return peaks, proms
 end
 
-function peakproms!(pks::NamedTuple{names,Ts};
+function peakproms!(pks::NamedTuple;
     strict=true, min=nothing, max=nothing, peaktype=nothing
-) where {names,Ts}
+)
     if !hasproperty(pks, :proms)
         peaktype = @something peaktype get(pks, :peaktype, nothing) Some(nothing)
         # Wait to filter until after merging `pks`
         _, proms = peakproms(pks.indices, pks.data; strict, peaktype)
-        pks = NamedTuple{(names..., :proms)}((values(pks)..., proms))
+        pks = addfields(pks, Val((:proms,)), (proms,))
     end
     filterpeaks!(pks, :proms; min, max)
     return pks
@@ -256,7 +256,7 @@ prominences and other fields of its argument, `pks`, using any given keyword arg
 # Examples
 ```jldoctest
 julia> findmaxima([0,5,2,3,3,1,4,0]) |> peakproms!(; min=2)
-(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[5, 3])
+(indices = [2, 7], heights = [5, 4], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[5, 3], peaktype = :maxima)
 ```
 """
 peakproms!(; kwargs...) = function _curried_peakproms!(pks)

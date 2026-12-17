@@ -35,7 +35,7 @@ julia> y = Float64[0,5,2,2,3,3,1,4,0];
 julia> pks = findmaxima(y) |> peakproms!(;max=2);
 
 julia> peakwidths(pks)
-(indices = [5], heights = [3.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], peaktype = :maxima, proms = [1.0], widths = [1.75], edges = [(4.5, 6.25)])
+(indices = [5], heights = [3.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], proms = [1.0], widths = [1.75], edges = [(4.5, 6.25)], peaktype = :maxima)
 
 julia> y[4] = NaN;
 
@@ -73,7 +73,7 @@ copy of its argument, `pks`, using any given keyword arguments.
 # Examples
 ```jldoctest
 julia> findmaxima([0,5,2,3,3,1,4,0]) |> peakproms() |> peakwidths(; min=1.5)
-(indices = [4], heights = [3], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[1], widths = Union{Missing, Float64}[1.75], edges = Tuple{Union{Missing, Float64}, Union{Missing, Float64}}[(3.5, 5.25)])
+(indices = [4], heights = [3], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[1], widths = Union{Missing, Float64}[1.75], edges = Tuple{Union{Missing, Float64}, Union{Missing, Float64}}[(3.5, 5.25)], peaktype = :maxima)
 ```
 """
 peakwidths(; kwargs...) = function _curried_peakwidths(pks)
@@ -141,7 +141,7 @@ See also: [`peakwidths`](@ref), [`peakproms`](@ref), [`findmaxima`](@ref)
 julia> pks = findmaxima(Float64[0,5,2,2,3,3,1,4,0]) |> peakproms!();
 
 julia> peakwidths!(pks; min=1)
-(indices = [2, 5], heights = [5.0, 3.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], peaktype = :maxima, proms = [5.0, 1.0], widths = [1.333, 1.75], edges = [(1.5, 2.833), (4.5, 6.25)])
+(indices = [2, 5], heights = [5.0, 3.0], data = [0.0, 5.0, 2.0, 2.0, 3.0, 3.0, 1.0, 4.0, 0.0], proms = [5.0, 1.0], widths = [1.333, 1.75], edges = [(1.5, 2.833), (4.5, 6.25)], peaktype = :maxima)
 
 julia> peakwidths!(pks.indices, pks.data, pks.proms; min=1)
 ([2, 5], [1.333, 1.75], [1.5, 4.5], [2.833, 6.25])
@@ -212,7 +212,8 @@ function peakwidths!(pks::NamedTuple;
         # Wait to filter until after merging `pks`
         _, widths, leftedges, rightedges = peakwidths(pks.indices, pks.data, pks.proms;
             relheight, strict, peaktype)
-        pks = merge(pks, (; widths, edges=collect(zip(leftedges, rightedges))))
+        pks = addfields(pks, Val((:widths, :edges)),
+            (widths, collect(zip(leftedges, rightedges))))
     end
     filterpeaks!(pks, :widths; min, max)
     return pks
@@ -227,7 +228,7 @@ widths and other fields of its argument, `pks`, using any given keyword argument
 # Examples
 ```jldoctest
 julia> findmaxima([0,5,2,3,3,1,4,0]) |> peakproms!() |> peakwidths!(; min=1.5)
-(indices = [4], heights = [3], data = [0, 5, 2, 3, 3, 1, 4, 0], peaktype = :maxima, proms = Union{Missing, Int64}[1], widths = Union{Missing, Float64}[1.75], edges = Tuple{Union{Missing, Float64}, Union{Missing, Float64}}[(3.5, 5.25)])
+(indices = [4], heights = [3], data = [0, 5, 2, 3, 3, 1, 4, 0], proms = Union{Missing, Int64}[1], widths = Union{Missing, Float64}[1.75], edges = Tuple{Union{Missing, Float64}, Union{Missing, Float64}}[(3.5, 5.25)], peaktype = :maxima)
 ```
 """
 peakwidths!(; kwargs...) = function _curried_peakwidths!(pks)
