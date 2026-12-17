@@ -73,8 +73,16 @@
         # `peaktype` is checked when there are no peaks
         @test_throws ArgumentError peakwidths(Int[], x, Float64[]; peaktype=:foo)
 
+        # `peaktype` must match `pks.peaktype` (the first maxima is also a minima)
+        @test_throws ArgumentError findmaxima(x; strict=false) |> peakproms() |>
+            peakwidths(; peaktype=:minima)
+        # even if `pks.widths` is already calculated
+        @test_throws ArgumentError findmaxima(x) |> peakproms() |> peakwidths() |>
+            peakwidths(; peaktype=:minima)
+
         # `peaktype` is passed through
-        @test_throws ArgumentError findmaxima(x) |> peakproms() |> peakwidths(; peaktype=:minima)
+        @test_throws ArgumentError findmaxima(x)[(:indices, :heights, :data)] |> peakproms() |>
+            peakwidths(; peaktype=:minima)
 
         # `pks.peaktype` stays the last field
         @test keys(peakwidths!(peakproms!(findmaxima(x)))) ==

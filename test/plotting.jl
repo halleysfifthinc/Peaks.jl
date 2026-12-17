@@ -25,6 +25,8 @@
         @test_deprecated r"renamed" plotpeaks(t, y, pks; prominences=false)
         @test_deprecated r"renamed" plotpeaks(t, y, pks; widths=false)
 
+        # `peaktype` doesn't match `pks.peaktype` (the only peak is both a maxima and a minima)
+        @test_throws ArgumentError plotpeaks(nanpks; peaktype=:maxima)
         @test_throws ArgumentError plotpeaks(t, y, pks; peaktype=:minima) # wrong peaktype
         # `pks.peaktype` is used (the only peak is both a maxima and a minima)
         @test plotpeaks(nanpks) isa Plots.Plot
@@ -76,6 +78,8 @@
         @test_throws ArgumentError peaksplot(t, pks; show_prominences=2)
         @test_throws ArgumentError peaksplot(t, pks; show_widths=2)
 
+        # `peaktype` doesn't match `pks.peaktype` (the only peak is both a maxima and a minima)
+        @test_throws ArgumentError peaksplot(nanpks; peaktype=:maxima)
         @test_throws ArgumentError peaksplot(t, y, pks; peaktype=:minima) # wrong peaktype
         # `pks.peaktype` is used (the only peak is both a maxima and a minima)
         @test peaksplot(nanpks) isa Makie.FigureAxisPlot

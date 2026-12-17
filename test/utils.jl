@@ -1,5 +1,5 @@
 using Peaks: check_known_fields_equal_length, check_has_required_fields, resolve_peaktype,
-    addfields
+    pks_peaktype, addfields
 @testset "Utility functions" begin
     @test_throws DimensionMismatch check_known_fields_equal_length((;indices=rand(4), heights=rand(3)))
     @test_throws ArgumentError check_has_required_fields((;nonstandard=1))
@@ -76,6 +76,17 @@ using Peaks: check_known_fields_equal_length, check_has_required_fields, resolve
             @test_throws ArgumentError resolve_peaktype(:maxima, [2], [0, 1, 2])
             @test_throws ArgumentError resolve_peaktype(:minima, [2], [0, 1, 2])
         end
+    end
+
+    @testset "pks_peaktype" begin
+        # no `pks.peaktype`
+        @test pks_peaktype(nothing, :minima) == :minima
+        # no `peaktype` keyword
+        @test pks_peaktype(:minima, nothing) == :minima
+        # matching `peaktype` keyword
+        @test pks_peaktype(:minima, :minima) == :minima
+        # `peaktype` keyword doesn't match `pks.peaktype`
+        @test_throws ArgumentError pks_peaktype(:minima, :maxima)
     end
 
     @testset "addfields" begin
