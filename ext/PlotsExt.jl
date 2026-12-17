@@ -10,6 +10,7 @@ using RecipesBase: RecipesBase, @recipe, @series, @userplot
     indices::Vector{Int}
     proms::Union{Nothing,Vector{T}}
     edges::Union{Nothing,Vector{Tuple{Float64,Float64}}}
+    peaktype::Union{Nothing,Symbol}
 
     function PlotPeaks(args)
         if 1 ≤ length(args) ≤ 2
@@ -20,6 +21,7 @@ using RecipesBase: RecipesBase, @recipe, @series, @userplot
                     indices = pks.indices
                     proms = hasproperty(pks, :proms) ? pks.proms : nothing
                     edges = hasproperty(pks, :edges) ? pks.edges : nothing
+                    peaktype = get(pks, :peaktype, nothing)
                     x = if length(args) === 2
                         length(first(args)) === length(data) || throw(ArgumentError("length(x) doesn't match length(data)"))
                         first(args)
@@ -29,7 +31,7 @@ using RecipesBase: RecipesBase, @recipe, @series, @userplot
                     T = eltype(data)
                     X = typeof(x)
                     Y = typeof(data)
-                    return new{T,X,Y}(x, data, indices, proms, edges)
+                    return new{T,X,Y}(x, data, indices, proms, edges, peaktype)
                 else
                     throw(ArgumentError("an incomplete `pks` NamedTuple was provided. `pks` must have at least :indices and :data fields"))
                 end
@@ -39,7 +41,7 @@ using RecipesBase: RecipesBase, @recipe, @series, @userplot
                 T = eltype(data)
                 X = typeof(x)
                 Y = typeof(data)
-                return new{T,X,Y}(x, data, Int[], nothing, nothing)
+                return new{T,X,Y}(x, data, Int[], nothing, nothing, nothing)
             else
                 throw(ArgumentError("not enough arguments provided"))
             end
@@ -47,7 +49,7 @@ using RecipesBase: RecipesBase, @recipe, @series, @userplot
             T = eltype(args[2])
             X = typeof(args[1])
             Y = typeof(args[2])
-            return new{T,X,Y}(args..., nothing, nothing)
+            return new{T,X,Y}(args..., nothing, nothing, nothing)
         end
     end
 end
@@ -87,7 +89,7 @@ end
         end
     end
 
-    peaktype = resolve_peaktype(peaktype, peaks, y)
+    peaktype = resolve_peaktype(something(peaktype, _peaks.peaktype, Some(nothing)), peaks, y)
     maxima = peaktype === :maxima
     sgn = maxima ? -1 : +1
     ext_color = maxima ? :Red : :Green

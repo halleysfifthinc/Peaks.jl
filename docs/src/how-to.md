@@ -75,7 +75,7 @@ plotpeaks!(plt, t, pks; show_prominences=true, show_widths=true)
 ```
 ```@example spacing
 pks = peakproms(pks) |> peakwidths # hide
-DataFrame(pks[Not(:data)])
+DataFrame(pks[Not([:data, :peaktype])])
 ```
 
 Looking at the figure and the characteristic values, we can list the usefulness of each

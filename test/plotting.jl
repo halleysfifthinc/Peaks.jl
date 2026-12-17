@@ -8,6 +8,7 @@
     pks, proms = peakproms!(pks, y; min=1)
     _, _, edges... = peakwidths!(pks, y, proms)
     pks_nt  = findmaxima(y) |> peakproms!(; min=1) |> peakwidths!
+    nanpks = findminima([3.0, NaN, 5, 1, 4, 2, 6, 0, 7]; strict=false) |> peakheights!(; min=2.5)
 
     @testset "Plots.jl recipe" begin
         # GR 0.73.29 never reuses color indices, so after ~900 color lookups in one session
@@ -25,6 +26,8 @@
         @test_deprecated r"renamed" plotpeaks(t, y, pks; widths=false)
 
         @test_throws ArgumentError plotpeaks(t, y, pks; peaktype=:minima) # wrong peaktype
+        # `pks.peaktype` is used (the only peak is both a maxima and a minima)
+        @test plotpeaks(nanpks) isa Plots.Plot
 
         # show_prominences=false, show_widths=false
         plt = plotpeaks(t, y, pks; show_prominences=false, show_widths=false)
@@ -74,6 +77,8 @@
         @test_throws ArgumentError peaksplot(t, pks; show_widths=2)
 
         @test_throws ArgumentError peaksplot(t, y, pks; peaktype=:minima) # wrong peaktype
+        # `pks.peaktype` is used (the only peak is both a maxima and a minima)
+        @test peaksplot(nanpks) isa Makie.FigureAxisPlot
 
         # show_prominences=false, show_widths=false
         plt = peaksplot(t, y, pks; show_prominences=false, show_widths=false)

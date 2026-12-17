@@ -129,5 +129,13 @@ x1 = a*sin.(2*pi*f1*T*t)+b*sin.(2*pi*f2*T*t)+c*sin.(2*pi*f3*T*t);
 
         # `peaktype` is passed through
         @test_throws ArgumentError findmaxima(x) |> peakproms(; peaktype=:minima)
+
+        # `pks.peaktype` is used (the only remaining peak is both a maxima and a minima)
+        pks = findminima(x; strict=false) |> peakheights!(; min=2.5) |> peakproms!(; strict=false)
+        @test pks.proms == [2.0]
+
+        # no `pks.peaktype`
+        pks = findminima(x; strict=false)[(:indices, :heights, :data)]
+        @test peakproms!(pks; strict=false).proms == [2.0, 4.0, 2.0, 6.0]
     end
 end
